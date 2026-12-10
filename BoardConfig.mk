@@ -22,7 +22,6 @@ TARGET_NO_BOOTLOADER := true
 TARGET_USES_UEFI := true
 
 # Boot / Recovery Image Header v4 (Dedicated 100 MB recovery partition, kernel in boot_a)
-TARGET_NO_KERNEL := true
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_BOOT_HEADER_VERSION := 4
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
