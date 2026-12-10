@@ -50,11 +50,13 @@ jobs:
           rm -rf ~/fox_12.1/device/xiaomi/erhu/.git ~/fox_12.1/device/xiaomi/erhu/.github
 
       - name: Build OrangeFox recoveryimage
+        shell: bash
         run: |
           cd ~/fox_12.1
+          set +e
           source build/envsetup.sh
-          source device/xiaomi/erhu/vendorsetup.sh
           lunch twrp_erhu-eng
+          set -e
           mka -j$(nproc --all) adbd recoveryimage
 
       - name: Collect artifacts
