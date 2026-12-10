@@ -1,0 +1,70 @@
+name: Build OrangeFox Recovery (erhu)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Maximize free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git aria2 rsync curl wget bc bison build-essential ccache flex g++-multilib gcc-multilib gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 cpio
+
+      - name: Configure git
+        run: |
+          git config --global user.name "cutefishaep"
+          git config --global user.email "cutefishaep@users.noreply.github.com"
+          git config --global color.ui false
+
+      - name: Sync OrangeFox fox_12.1 manifest
+        run: |
+          mkdir -p ~/ofox_sync
+          git clone https://gitlab.com/OrangeFox/sync.git ~/ofox_sync
+          cd ~/ofox_sync
+          ./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
+
+      - name: Checkout erhu device tree
+        uses: actions/checkout@v4
+        with:
+          path: device_erhu
+
+      - name: Place device tree into fox_12.1
+        run: |
+          mkdir -p ~/fox_12.1/device/xiaomi/erhu
+          cp -a device_erhu/. ~/fox_12.1/device/xiaomi/erhu/
+          rm -rf ~/fox_12.1/device/xiaomi/erhu/.git ~/fox_12.1/device/xiaomi/erhu/.github
+
+      - name: Build OrangeFox recoveryimage
+        run: |
+          cd ~/fox_12.1
+          source build/envsetup.sh
+          source device/xiaomi/erhu/vendorsetup.sh
+          lunch twrp_erhu-eng
+          mka -j$(nproc --all) adbd recoveryimage
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p ~/out_artifacts
+          cp -v ~/fox_12.1/out/target/product/erhu/recovery.img ~/out_artifacts/OrangeFox-Unofficial-erhu-recovery.img || true
+          cp -v ~/fox_12.1/out/target/product/erhu/OrangeFox-*.zip ~/out_artifacts/ || true
+          cp -v ~/fox_12.1/out/target/product/erhu/OrangeFox-*.img ~/out_artifacts/ || true
+          ls -lh ~/out_artifacts/
+
+      - name: Upload OrangeFox Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-erhu
+          path: ~/out_artifacts/
+          retention-days: 30
