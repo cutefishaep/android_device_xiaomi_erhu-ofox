@@ -11,10 +11,16 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - name: Maximize free disk space
+      - name: Maximize free disk space and add swap
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           sudo docker image prune --all --force || true
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
           df -h
 
       - name: Install build dependencies
@@ -60,7 +66,7 @@ jobs:
           echo "Detected fox_16.0 release config: $REL"
           lunch "twrp_erhu-${REL}-eng"
           set -e
-          mka -j$(nproc --all) adbd recoveryimage
+          mka -j3 recoveryimage
 
       - name: Collect artifacts
         run: |
