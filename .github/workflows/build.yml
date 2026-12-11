@@ -55,7 +55,10 @@ jobs:
           cd ~/fox_16.0
           set +e
           source build/envsetup.sh
-          lunch twrp_erhu-eng
+          REL="$(ls build/release/build_config/*.scl 2>/dev/null | xargs -r -n1 basename -s .scl | grep -E '^(bp|ap|trunk)' | head -n 1)"
+          [ -z "$REL" ] && REL="bp2a"
+          echo "Detected fox_16.0 release config: $REL"
+          lunch "twrp_erhu-${REL}-eng"
           set -e
           mka -j$(nproc --all) adbd recoveryimage
 
